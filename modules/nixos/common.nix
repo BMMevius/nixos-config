@@ -3,7 +3,10 @@
   services.envfs.enable = true;
   programs.direnv.enable = true;
 
-  environment.systemPackages = [ pkgs.bash ];
+  environment.systemPackages = [
+    pkgs.bash
+    pkgs.ripgrep
+  ];
 
   nix.settings = {
     experimental-features = [
