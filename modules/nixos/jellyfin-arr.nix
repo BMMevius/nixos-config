@@ -552,13 +552,19 @@ in
     "d ${downloadsRoot}/completed/radarr 2775 radarr media -"
     "d ${downloadsRoot}/completed/sonarr 2775 sonarr media -"
     "d ${downloadsRoot}/incomplete 2775 transmission media -"
+    "d /var/lib/maintainerr 0750 1000 1000 -"
   ];
 
   # Maintainerr: automated watched-content lifecycle manager.
   # Connects to Jellyfin (watch history) and Sonarr/Radarr (delete via API)
   # so deletions unmonitor items and prevent re-downloads.
+  systemd.services.podman-maintainerr.after = [
+    "systemd-tmpfiles-setup.service"
+    "systemd-tmpfiles-resetup.service"
+  ];
+
   virtualisation.oci-containers.containers.maintainerr = {
-    image = "jorenn95/maintainerr:latest";
+    image = "ghcr.io/maintainerr/maintainerr:latest";
     ports = [ "6246:6246" ];
     volumes = [ "/var/lib/maintainerr:/opt/data" ];
     environment = {
