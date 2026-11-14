@@ -2,22 +2,32 @@
   config,
   pkgs,
   lib,
+  nixpkgs-unstable,
   ...
 }:
 
 let
+  unstable = import nixpkgs-unstable { inherit (pkgs.stdenv.hostPlatform) system; };
   storageMountPoint = config.bastiaan.storage.mountPoint;
   collaboraInternalUrl = "http://127.0.0.1:9980";
   collaboraLocalUrl = "http://desktop.local";
-  collaboraTailscaleUrl = "http://desktop.eel-pinecone.ts.net";
+  collaboraTailscaleUrl = "https://desktop.eel-pinecone.ts.net";
+  collaboraProxyHeaders = ''
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-Server $hostname;
+  '';
 in
 
 {
   services.nextcloud = {
-    package = pkgs.nextcloud33;
+    package = pkgs.nextcloud34;
     enable = true;
-    hostName = "desktop.local";
-    https = false;
+    hostName = "desktop.eel-pinecone.ts.net";
+    https = true;
     home = "/mnt/storage/nas/Nextcloud";
     datadir = "/mnt/storage/nas/Nextcloud";
     configureRedis = true;
@@ -25,7 +35,8 @@ in
     appstoreEnable = false;
     extraAppsEnable = true;
     extraApps = {
-      inherit (config.services.nextcloud.package.packages.apps) memories richdocuments;
+      inherit (config.services.nextcloud.package.packages.apps) richdocuments;
+      inherit (unstable.nextcloud34Packages.apps) memories;
     };
     settings = {
       allow_local_remote_servers = true;
@@ -41,7 +52,11 @@ in
         "desktop.eel-pinecone.ts.net"
         "*.ts.net"
       ];
-      overwriteprotocol = "http";
+      trusted_proxies = [
+        "127.0.0.1"
+        "::1"
+      ];
+      overwriteprotocol = "https";
     };
     config = {
       dbtype = "pgsql";
@@ -82,7 +97,7 @@ in
       server_name = "desktop.eel-pinecone.ts.net";
       ssl = {
         enable = false;
-        termination = false;
+        termination = true;
       };
 
       # Restrict WOPI requests to Nextcloud instance only.
@@ -160,6 +175,7 @@ in
   services.nginx.virtualHosts.${config.services.nextcloud.hostName} = {
     serverAliases = [
       "desktop"
+      "desktop.local"
       "localhost"
       "127.0.0.1"
       "192.168.1.88"
@@ -169,41 +185,33 @@ in
     locations = {
       "^~ /browser" = {
         proxyPass = "http://127.0.0.1:9980";
-        recommendedProxySettings = true;
+        recommendedProxySettings = false;
         extraConfig = ''
-          proxy_set_header Host $host;
-          proxy_set_header X-Forwarded-Host $host;
-          proxy_set_header X-Forwarded-Proto $scheme;
+          ${collaboraProxyHeaders}
         '';
       };
       "= /hosting/discovery" = {
         proxyPass = "http://127.0.0.1:9980/hosting/discovery";
-        recommendedProxySettings = true;
+        recommendedProxySettings = false;
         extraConfig = ''
-          proxy_set_header Host $host;
-          proxy_set_header X-Forwarded-Host $host;
-          proxy_set_header X-Forwarded-Proto $scheme;
+          ${collaboraProxyHeaders}
         '';
       };
       "= /hosting/capabilities" = {
         proxyPass = "http://127.0.0.1:9980/hosting/capabilities";
-        recommendedProxySettings = true;
+        recommendedProxySettings = false;
         extraConfig = ''
-          proxy_set_header Host $host;
-          proxy_set_header X-Forwarded-Host $host;
-          proxy_set_header X-Forwarded-Proto $scheme;
+          ${collaboraProxyHeaders}
         '';
       };
       "^~ /cool" = {
         proxyPass = "http://127.0.0.1:9980";
         proxyWebsockets = true;
-        recommendedProxySettings = true;
+        recommendedProxySettings = false;
         extraConfig = ''
           proxy_read_timeout 36000s;
           proxy_buffering off;
-          proxy_set_header Host $host;
-          proxy_set_header X-Forwarded-Host $host;
-          proxy_set_header X-Forwarded-Proto $scheme;
+          ${collaboraProxyHeaders}
         '';
       };
     };
