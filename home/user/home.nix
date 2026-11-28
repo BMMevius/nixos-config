@@ -24,6 +24,7 @@
   ]
   ++ lib.optionals (osConfig.networking.hostName == "desktop") [
     ../../modules/home-manager/discord.nix
+    ../../modules/home-manager/ktorrent.nix
     ../../modules/home-manager/strawberry.nix
   ]
   ++ lib.optionals (osConfig.networking.hostName == "laptop-bastiaan") [
