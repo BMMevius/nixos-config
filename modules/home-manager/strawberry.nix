@@ -31,7 +31,7 @@ in
       fi
 
       if [ -f "${strawberryDbPath}" ]; then
-        ${pkgs.sqlite}/bin/sqlite3 "${strawberryDbPath}" "DELETE FROM directories WHERE path = '${collectionPath}'; INSERT INTO directories (path, subdirs) VALUES ('${collectionPath}', 1);"
+        ${pkgs.sqlite}/bin/sqlite3 "${strawberryDbPath}" "UPDATE directories SET subdirs = 1 WHERE path = '${collectionPath}'; INSERT INTO directories (path, subdirs) SELECT '${collectionPath}', 1 WHERE NOT EXISTS (SELECT 1 FROM directories WHERE path = '${collectionPath}');"
       fi
     ''
   );
