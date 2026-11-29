@@ -770,4 +770,8 @@ in
     [general]
     actions-on-escape = ["exit"]
   '';
+
+  xdg.configFile."kitty/kitty.conf".text = ''
+    remember_window_size no
+  '';
 }
