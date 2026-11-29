@@ -139,10 +139,12 @@
   boot.zfs.extraPools = [ "storage" ];
   boot.zfs.forceImportRoot = false;
 
-  # Windows Dynamic Disk (spanned volume across 2x 2.7T Seagate ST3000DM008)
   environment.systemPackages = [
     pkgs.ntfs3g
     pkgs.zfs
+    pkgs.cuetools
+    pkgs.shntool
+    pkgs.flac
   ];
 
   # Improve LAN service discovery for Jellyfin clients and receivers.

@@ -6,6 +6,7 @@
   environment.systemPackages = [
     pkgs.bash
     pkgs.ripgrep
+    pkgs.jq
   ];
 
   nix.settings = {
